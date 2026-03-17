@@ -2,10 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>ヨット 2人対戦</title>
+<title>ヨット 完全版</title>
 
 <style>
-
 body{
 font-family:sans-serif;
 text-align:center;
@@ -13,34 +12,22 @@ background:#1f2d3d;
 color:white;
 }
 
-h1{margin-top:20px;}
-
-#diceArea{margin:20px;}
-
 .dice{
 display:inline-block;
-width:70px;
-height:70px;
+width:70px;height:70px;
 line-height:70px;
 font-size:30px;
-background:white;
-color:black;
+background:white;color:black;
 border-radius:10px;
 margin:8px;
 cursor:pointer;
 }
 
-.locked{
-background:gold;
-}
+.locked{background:gold;}
 
-button{
-padding:10px 20px;
-font-size:16px;
-border:none;
-border-radius:8px;
-cursor:pointer;
-}
+.scoreBtn{background:#3498db;cursor:pointer;}
+.used{background:#555;}
+.preview{background:#2ecc71;}
 
 table{
 margin:auto;
@@ -52,177 +39,90 @@ td,th{
 border:1px solid white;
 padding:8px 15px;
 }
-
-.scoreBtn{
-cursor:pointer;
-background:#3498db;
-}
-
-.used{
-background:#555;
-}
-
-.player{
-font-size:20px;
-margin:10px;
-}
-
 </style>
 </head>
 
 <body>
 
-<h1>ヨット（2人対戦）</h1>
+<h1>ヨット（完全版）</h1>
 
-<div class="player">現在のプレイヤー: <span id="player">1</span></div>
+<p>プレイヤー: <span id="player">1</span></p>
 
 <div id="diceArea"></div>
 
-<button onclick="rollDice()">サイコロを振る</button>
+<button onclick="rollDice()">振る</button>
 
-<p>残り回数: <span id="rolls">3</span></p>
+<p>残り: <span id="rolls">3</span></p>
 
-<table id="scoreTable">
+<table id="table">
+<tr><th>役</th><th>P1</th><th>P2</th></tr>
 
-<tr>
-<th>役</th>
-<th>P1</th>
-<th>P2</th>
-</tr>
+<script>
+const roles=["ones","twos","threes","fours","fives","sixes","choice","four","full","small","large","yacht"]
+const names=["ワン","ツー","スリー","フォー","ファイブ","シックス","チョイス","フォーカード","フルハウス","スモール","ラージ","ヨット"]
 
-<tr><td>ワン</td>
-<td class="scoreBtn" onclick="score('ones',this,0)"></td>
-<td class="scoreBtn" onclick="score('ones',this,1)"></td></tr>
-
-<tr><td>ツー</td>
-<td class="scoreBtn" onclick="score('twos',this,0)"></td>
-<td class="scoreBtn" onclick="score('twos',this,1)"></td></tr>
-
-<tr><td>スリー</td>
-<td class="scoreBtn" onclick="score('threes',this,0)"></td>
-<td class="scoreBtn" onclick="score('threes',this,1)"></td></tr>
-
-<tr><td>フォー</td>
-<td class="scoreBtn" onclick="score('fours',this,0)"></td>
-<td class="scoreBtn" onclick="score('fours',this,1)"></td></tr>
-
-<tr><td>ファイブ</td>
-<td class="scoreBtn" onclick="score('fives',this,0)"></td>
-<td class="scoreBtn" onclick="score('fives',this,1)"></td></tr>
-
-<tr><td>シックス</td>
-<td class="scoreBtn" onclick="score('sixes',this,0)"></td>
-<td class="scoreBtn" onclick="score('sixes',this,1)"></td></tr>
-
-<tr><td>チョイス</td>
-<td class="scoreBtn" onclick="score('choice',this,0)"></td>
-<td class="scoreBtn" onclick="score('choice',this,1)"></td></tr>
-
-<tr><td>フォーカード</td>
-<td class="scoreBtn" onclick="score('four',this,0)"></td>
-<td class="scoreBtn" onclick="score('four',this,1)"></td></tr>
-
-<tr><td>フルハウス</td>
-<td class="scoreBtn" onclick="score('full',this,0)"></td>
-<td class="scoreBtn" onclick="score('full',this,1)"></td></tr>
-
-<tr><td>スモールストレート</td>
-<td class="scoreBtn" onclick="score('small',this,0)"></td>
-<td class="scoreBtn" onclick="score('small',this,1)"></td></tr>
-
-<tr><td>ラージストレート</td>
-<td class="scoreBtn" onclick="score('large',this,0)"></td>
-<td class="scoreBtn" onclick="score('large',this,1)"></td></tr>
-
-<tr><td>ヨット</td>
-<td class="scoreBtn" onclick="score('yacht',this,0)"></td>
-<td class="scoreBtn" onclick="score('yacht',this,1)"></td></tr>
+for(let i=0;i<roles.length;i++){
+document.write(`<tr>
+<td>${names[i]}</td>
+<td class="scoreBtn" onclick="score('${roles[i]}',this,0)"></td>
+<td class="scoreBtn" onclick="score('${roles[i]}',this,1)"></td>
+</tr>`)
+}
+</script>
 
 </table>
 
-<p>P1スコア: <span id="p1">0</span></p>
-<p>P2スコア: <span id="p2">0</span></p>
+<p>P1: <span id="p1">0</span> / P2: <span id="p2">0</span></p>
+
+<h2 id="result"></h2>
 
 <script>
 
 let dice=[1,1,1,1,1]
 let locked=[false,false,false,false,false]
 let rolls=3
-
-let currentPlayer=0
-
-let scoreTotal=[0,0]
+let player=0
+let total=[0,0]
 
 const diceArea=document.getElementById("diceArea")
 
 function drawDice(){
-
 diceArea.innerHTML=""
-
 for(let i=0;i<5;i++){
-
 let d=document.createElement("div")
-
 d.className="dice"
-
 if(locked[i]) d.classList.add("locked")
-
 d.innerText=dice[i]
 
 d.onclick=()=>{
-
-if(rolls===3) return
-
+if(rolls===3)return
 locked[i]=!locked[i]
-
 drawDice()
+updatePreview()
 }
 
 diceArea.appendChild(d)
-
 }
-
 }
 
 function rollDice(){
-
-if(rolls<=0) return
+if(rolls<=0)return
 
 for(let i=0;i<5;i++){
-
-if(!locked[i]){
-
-dice[i]=Math.floor(Math.random()*6)+1
-
-}
-
+if(!locked[i]) dice[i]=Math.floor(Math.random()*6)+1
 }
 
 rolls--
-
 document.getElementById("rolls").innerText=rolls
 
 drawDice()
-
+updatePreview()
 }
 
-function sum(){
+function sum(){return dice.reduce((a,b)=>a+b,0)}
+function count(n){return dice.filter(d=>d===n).length}
 
-return dice.reduce((a,b)=>a+b,0)
-
-}
-
-function count(n){
-
-return dice.filter(d=>d===n).length
-
-}
-
-function score(type,cell,player){
-
-if(player!==currentPlayer) return
-
-if(cell.classList.contains("used")) return
+function calc(type){
 
 let s=0
 
@@ -236,76 +136,108 @@ if(type==="sixes") s=count(6)*6
 if(type==="choice") s=sum()
 
 if(type==="four"){
-for(let i=1;i<=6;i++){
-if(count(i)>=4) s=sum()
-}
+for(let i=1;i<=6;i++) if(count(i)>=4) s=sum()
 }
 
 if(type==="full"){
-
-let has3=false
-let has2=false
-
+let a=false,b=false
 for(let i=1;i<=6;i++){
-
-if(count(i)===3) has3=true
-if(count(i)===2) has2=true
-
+if(count(i)===3)a=true
+if(count(i)===2)b=true
 }
-
-if(has3&&has2) s=sum()
-
+if(a&&b)s=sum()
 }
 
 if(type==="small"){
-
 let str=[...new Set(dice)].sort().join("")
-
 if(str.includes("1234")||str.includes("2345")||str.includes("3456")) s=15
-
 }
 
 if(type==="large"){
-
 let str=[...new Set(dice)].sort().join("")
-
 if(str==="12345"||str==="23456") s=30
-
 }
 
 if(type==="yacht"){
-
 if(new Set(dice).size===1) s=50
+}
+
+return s
+}
+
+function updatePreview(){
+
+let cells=document.querySelectorAll(".scoreBtn")
+
+cells.forEach(c=>{
+c.classList.remove("preview")
+if(!c.classList.contains("used")) c.innerText=""
+})
+
+let rows=document.querySelectorAll("#table tr")
+
+for(let i=1;i<rows.length;i++){
+
+let cell=rows[i].children[player+1]
+
+if(!cell.classList.contains("used")){
+let val=calc(roles[i-1])
+cell.innerText=val
+cell.classList.add("preview")
+}
+}
 
 }
 
-cell.innerText=s
+function score(type,cell,p){
 
+if(p!==player)return
+if(cell.classList.contains("used"))return
+
+let s=calc(type)
+
+cell.innerText=s
+cell.classList.remove("preview")
 cell.classList.add("used")
 
-scoreTotal[player]+=s
+total[p]+=s
 
-document.getElementById("p1").innerText=scoreTotal[0]
-document.getElementById("p2").innerText=scoreTotal[1]
+document.getElementById("p1").innerText=total[0]
+document.getElementById("p2").innerText=total[1]
+
+checkEnd()
 
 nextTurn()
-
 }
 
 function nextTurn(){
-
 rolls=3
-
 locked=[false,false,false,false,false]
+player=1-player
 
-currentPlayer=1-currentPlayer
-
+document.getElementById("player").innerText=player+1
 document.getElementById("rolls").innerText=rolls
-document.getElementById("player").innerText=currentPlayer+1
 
+updatePreview()
+}
+
+function checkEnd(){
+
+let used=document.querySelectorAll(".used").length
+
+if(used===roles.length*2){
+
+let result="引き分け！"
+
+if(total[0]>total[1]) result="P1の勝ち！"
+if(total[1]>total[0]) result="P2の勝ち！"
+
+document.getElementById("result").innerText=result
+}
 }
 
 drawDice()
+updatePreview()
 
 </script>
 
